@@ -1,9 +1,9 @@
-# libyuv.ARGBBlur VS blurry.BoxBlur
+# libyuv.ARGBBlur VS blurry.Boxblur
 
 ## libyuv cgo wrapper for ARGBBlur
 
-In preparation for calling libyuv with cgo, we have created a wrapper as below.
-`*image.NewRGBA` in go's ARGBBlur func, but I think it would be better to pass []byte slice as an argument.
+In preparation for calling libyuv with cgo, I have created a wrapper as below.
+`*image.NewRGBA` in go's ARGBBlur func, but I think it would be better to pass `[]byte` slice as an argument.
 
 ```
 /*
@@ -127,4 +127,117 @@ func benchmark_blurry(N int) {
 ```
 ARGBBlur 76.697866ms
 BoxBlur 142.577851ms
+```
+
+# libyuv.ARGBSobel VS blurry.Sobel
+
+## libyuv cgo wrapper for ARGBSobel
+
+I have created a wrapper as below.
+
+```
+/*
+#cgo CFLAGS: -I/path/to/libyuv/include
+#cgo LDFLAGS: -L/path/to/libyuv/lib -lyuv
+#include "planar_functions.h"
+*/
+import "C"
+import (
+	"fmt"
+	"image"
+)
+
+//int ARGBSobel(const uint8_t* src_argb,
+//              int src_stride_argb,
+//              uint8_t* dst_argb,
+//              int dst_stride_argb,
+//              int width,
+//              int height);
+func ARGBSobel(src *image.RGBA, width, height int) (*image.RGBA, error) {
+	dst := image.NewRGBA(image.Rect(0, 0, width, height))
+
+	stride := width * 4
+	ret := C.ARGBSobel(
+		(*C.uchar)(&src.Pix[0]),
+		C.int(stride),
+		(*C.uchar)(&dst.Pix[0]),
+		C.int(stride),
+		C.int(width),
+		C.int(height),
+	)
+	if ret != 0 {
+		return nil, fmt.Errorf("failed to call ARGBSobel:%d", ret)
+	}
+	return dst, nil
+}
+```
+
+## libyuv.ARGBSobel output
+
+![out682708729](https://user-images.githubusercontent.com/42143893/113508955-ee8bd180-958d-11eb-90b1-610e534513db.png)
+
+``` 
+out, err := ARGBSobel(img, width, height)
+if err != nil {
+	panic(err.Error())
+}
+```
+
+## blurry.Sobel output
+
+![out839030788](https://user-images.githubusercontent.com/42143893/113508993-2f83e600-958e-11eb-8e6a-2786df40df18.png)
+
+```
+out, err := blurry.Sobel(img)
+if err != nil {
+	panic(err.Error())
+}
+```
+
+## Sobel Benchmarks
+
+```
+func main() {
+	N := 100
+	benchmark_libyuv(N)
+	benchmark_blurry(N)
+}
+
+func benchmark_libyuv(N int) {
+	d, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		panic(err.Error())
+	}
+	img := convert(d)
+	width, height := wh(img)
+
+	t := time.Now()
+	for i := 0; i < N; i += 1 {
+		_, _ = ARGBSobel(img, width, height)
+	}
+	fmt.Println("ARGBSobel", time.Since(t))
+}
+
+func benchmark_blurry(N int) {
+	d, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		panic(err.Error())
+	}
+	img := convert(d)
+
+	blurry.DisablePool()
+
+	t := time.Now()
+	for i := 0; i < N; i += 1 {
+		_, _ = blurry.Sobel(img)
+	}
+	fmt.Println("Sobel", time.Since(t))
+}
+```
+
+### results.
+
+```
+ARGBSobel 8.393158ms
+Sobel 21.816918ms
 ```
