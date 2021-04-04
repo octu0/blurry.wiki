@@ -1,6 +1,6 @@
-# libyuv.ARGBBlur VS blurry.Boxblur
+# `libyuv.ARGBBlur` vs `blurry.Boxblur`
 
-## libyuv cgo wrapper for ARGBBlur
+## libyuv cgo wrapper for `ARGBBlur`
 
 In preparation for calling libyuv with cgo, I have created a wrapper as below.
 `*image.NewRGBA` in go's ARGBBlur func, but I think it would be better to pass `[]byte` slice as an argument.
@@ -129,9 +129,9 @@ ARGBBlur 76.697866ms
 BoxBlur 142.577851ms
 ```
 
-# libyuv.ARGBSobel VS blurry.Sobel
+# `libyuv.ARGBSobel` vs `blurry.Sobel`
 
-## libyuv cgo wrapper for ARGBSobel
+## libyuv cgo wrapper for A`RGBSobel`
 
 I have created a wrapper as below.
 
